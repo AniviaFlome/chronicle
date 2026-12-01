@@ -149,7 +149,8 @@ class ChronicleHubHomeWidget : GlanceAppWidget() {
         val locales = ConfigurationCompat.getLocales(context.resources.configuration)
         val loc = (0 until locales.size()).mapNotNull { locales[it] }.joinToString(",")
         val snap = HomeWidgetPlugin.getData(context).snapshot(Keys.HUB)
-        return "v5|hub|$loc|${snap.useYou}|${snap.themeCode}"
+        // v6: redesigned ShortHubColumn hero card + updated static preview.
+        return "v6|hub|$loc|${snap.useYou}|${snap.themeCode}"
     }
 
     companion object {
@@ -617,13 +618,14 @@ private fun HubColumn(
 }
 
 /**
- * Slim layout for short strips (Compact bucket, ~110-120dp slots):
- * fitting rows plus the slim dots-only bar — no header while the bar
- * shows (bar + header + paddings leave ~40dp for content at 110dp and
- * squeeze rows to textless slivers, seen-on-device). Dots page,
- * everything else opens the app. Fixed takes only (never lazy:
- * weight-bound lazy lists mismeasure in short bodies) with a 135dp gate
- * for taller shorts. Without the bar (single tab) the header returns.
+ * Slim layout for short strips (Compact bucket, ~110-120dp slots): the
+ * per-tab header always renders, then fitting rows; multi-tab hubs add the
+ * slim dots-only bar pinned to the shell's bottom slot (bar + header +
+ * paddings leave ~42dp for content at 110dp, so rows stay fixed takes at
+ * compact sizes — never lazy: weight-bound lazy lists mismeasure in short
+ * bodies — with a 135dp gate for taller shorts). The class tab renders
+ * the short Hero/quiet cards from the redesign, never bare text. Dots
+ * page, everything else opens the app.
  */
 @Composable
 private fun ShortHubColumn(
@@ -799,130 +801,89 @@ private fun ShortHubColumn(
                     } else {
                         val status = liveStatus(entry, data.snap, nowMs)
                         val narrow = isNarrowSlot()
-                        if (hasBar) {
-                            // Bar mode (~110dp): inline accent StatusPill on
-                            // wide slots adds zero vertical height; narrow
-                            // keeps status inside the compact meta line.
-                            if (!narrow && status.isNotEmpty()) {
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = entry.className,
-                                        style = TextStyle(
-                                            color = palette.onSurface,
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        ),
-                                        maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
-                                        modifier = GlanceModifier.defaultWeight(),
-                                    )
-                                    Spacer(modifier = GlanceModifier.width(6.dp))
-                                    StatusPill(palette, status, compact = true)
-                                }
-                                if (entry.detailLine.isNotEmpty()) {
-                                    Spacer(modifier = GlanceModifier.height(2.dp))
-                                    Text(
-                                        text = entry.detailLine,
-                                        style = TextStyle(
-                                            color = palette.onSurfaceVariant,
-                                            fontSize = 11.sp,
-                                        ),
-                                        maxLines = 1,
-                                    )
-                                }
-                            } else {
-                                Text(
-                                    text = entry.className,
-                                    style = TextStyle(
-                                        color = palette.onSurface,
-                                        fontSize = if (narrow) 15.sp else 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    ),
-                                    maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
-                                )
-                                val meta = listOf(status, entry.detailLine)
-                                    .filter { it.isNotEmpty() }
-                                    .joinToString(" · ")
-                                if (meta.isNotEmpty()) {
-                                    Spacer(modifier = GlanceModifier.height(2.dp))
-                                    Text(
-                                        text = meta,
-                                        style = TextStyle(
-                                            color = palette.onSurfaceVariant,
-                                            fontSize = 10.sp,
-                                        ),
-                                        maxLines = 2,
-                                    )
-                                }
-                            }
-                        } else {
-                            // Single-tab short: slim elevated Hero Card with
-                            // inline StatusPill on wide slots, matching the
-                            // redesigned ClassHero visual language.
-                            Box(
-                                modifier = GlanceModifier
-                                    .fillMaxWidth()
-                                    .background(palette.cardHigh)
-                                    .cornerRadius(12.dp)
-                                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                            ) {
-                                Column(modifier = GlanceModifier.fillMaxWidth()) {
-                                    if (!narrow && status.isNotEmpty()) {
-                                        Row(
-                                            modifier = GlanceModifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            Text(
-                                                text = entry.className,
-                                                style = TextStyle(
-                                                    color = palette.onSurface,
-                                                    fontSize = 18.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                ),
-                                                maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
-                                                modifier = GlanceModifier.defaultWeight(),
-                                            )
-                                            Spacer(modifier = GlanceModifier.width(6.dp))
-                                            StatusPill(palette, status, compact = true)
-                                        }
-                                        if (entry.detailLine.isNotEmpty()) {
-                                            Spacer(modifier = GlanceModifier.height(2.dp))
-                                            Text(
-                                                text = entry.detailLine,
-                                                style = TextStyle(
-                                                    color = palette.onSurfaceVariant,
-                                                    fontSize = 11.sp,
-                                                ),
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    } else {
+                        // Short Hero Card: every short strip renders the hero
+                        // inside the elevated cardHigh container — the
+                        // ClassHero visual language (accent StatusPill inline
+                        // with the title, grouped range · room meta) — never
+                        // bare floating text. The standalone Next-class
+                        // widget's Compact tier proves the card reads at 2x2;
+                        // bar mode only tightens the type (13-15sp title, 10sp
+                        // meta, 4dp vertical padding) to the redesigned quiet
+                        // card's ~42dp footprint so the dots-bar budget holds,
+                        // while single-tab shorts keep the roomier sizes.
+                        Box(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .background(palette.cardHigh)
+                                .cornerRadius(12.dp)
+                                .padding(
+                                    horizontal = 10.dp,
+                                    vertical = if (hasBar) 4.dp else 6.dp,
+                                ),
+                        ) {
+                            Column(modifier = GlanceModifier.fillMaxWidth()) {
+                                if (!narrow && status.isNotEmpty()) {
+                                    Row(
+                                        modifier = GlanceModifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
                                         Text(
                                             text = entry.className,
                                             style = TextStyle(
                                                 color = palette.onSurface,
-                                                fontSize = if (narrow) 14.sp else 18.sp,
+                                                fontSize = if (hasBar) 15.sp else 18.sp,
                                                 fontWeight = FontWeight.Bold,
                                             ),
-                                            maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 2,
+                                            maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
+                                            modifier = GlanceModifier.defaultWeight(),
                                         )
-                                        val meta = listOf(status, entry.detailLine)
-                                            .filter { it.isNotEmpty() }
-                                            .joinToString(" · ")
-                                        if (meta.isNotEmpty()) {
-                                            Spacer(modifier = GlanceModifier.height(2.dp))
-                                            Text(
-                                                text = meta,
-                                                style = TextStyle(
-                                                    color = palette.onSurfaceVariant,
-                                                    fontSize = 10.sp,
-                                                ),
-                                                maxLines = 2,
-                                            )
-                                        }
+                                        Spacer(modifier = GlanceModifier.width(6.dp))
+                                        StatusPill(palette, status, compact = true)
                                     }
+                                } else {
+                                    Text(
+                                        text = entry.className,
+                                        style = TextStyle(
+                                            color = palette.onSurface,
+                                            fontSize = when {
+                                                hasBar -> if (narrow) 13.sp else 15.sp
+                                                narrow -> 14.sp
+                                                else -> 18.sp
+                                            },
+                                            fontWeight = FontWeight.Bold,
+                                        ),
+                                        maxLines = if (data.snap.wrapName) {
+                                            Int.MAX_VALUE
+                                        } else if (hasBar) {
+                                            1
+                                        } else {
+                                            2
+                                        },
+                                    )
+                                }
+                                // Wide slots carry the status in the pill, so
+                                // the meta line stays the pure detail; narrow
+                                // (or status-less) slots merge it in.
+                                val meta = if (!narrow && status.isNotEmpty()) {
+                                    entry.detailLine
+                                } else {
+                                    listOf(status, entry.detailLine)
+                                        .filter { it.isNotEmpty() }
+                                        .joinToString(" · ")
+                                }
+                                if (meta.isNotEmpty()) {
+                                    Spacer(
+                                        modifier = GlanceModifier.height(if (hasBar) 1.dp else 2.dp),
+                                    )
+                                    Text(
+                                        text = meta,
+                                        style = TextStyle(
+                                            color = palette.onSurfaceVariant,
+                                            fontSize = if (!narrow && status.isNotEmpty()) 11.sp else 10.sp,
+                                        ),
+                                        maxLines = if (!narrow && status.isNotEmpty()) 1 else 2,
+                                        modifier = GlanceModifier.fillMaxWidth(),
+                                    )
                                 }
                             }
                         }
