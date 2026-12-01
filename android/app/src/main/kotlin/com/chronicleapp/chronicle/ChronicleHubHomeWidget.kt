@@ -664,8 +664,10 @@ private fun ShortHubColumn(
                         )
                     } else if (entry.startLabel.isEmpty()) {
                         if (hasBar) {
-                            // Compact tonal quiet banner matching the redesigned
-                            // Quiet Hero Card so 2x2 Hub never shows bare gray copy.
+                            // Compact text-only quiet card (no circular icon badge):
+                            // gives "No classes today" 100% card width and puts
+                            // tomorrow's time · location on its own line so a long
+                            // class name never truncates the schedule metadata.
                             val thenRow = data.looks.firstOrNull {
                                 it.time == entry.thenWhen && it.name == entry.thenName
                             }
@@ -675,93 +677,17 @@ private fun ShortHubColumn(
                                 thenRow?.building?.takeIf { !it.isNullOrEmpty() }
                                     ?: entry.building.takeIf { it.isNotEmpty() }.orEmpty(),
                             ).filter { it.isNotEmpty() }.joinToString(" · ")
-                            val thenBits = listOf(
-                                entry.thenName,
-                                entry.thenWhen,
-                                thenWhere,
-                            ).filter { it.isNotEmpty() }
+                            val thenMeta = listOf(entry.thenWhen, thenWhere)
+                                .filter { it.isNotEmpty() }
+                                .joinToString(" · ")
                             Box(
                                 modifier = GlanceModifier
                                     .fillMaxWidth()
                                     .background(palette.cardHigh)
                                     .cornerRadius(12.dp)
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
                             ) {
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = GlanceModifier
-                                            .width(22.dp)
-                                            .height(22.dp)
-                                            .background(palette.accentChipBg)
-                                            .cornerRadius(50.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Image(
-                                            provider = ImageProvider(R.drawable.ic_widget_event_available),
-                                            contentDescription = null,
-                                            modifier = GlanceModifier.width(12.dp).height(12.dp),
-                                            colorFilter = ColorFilter.tint(palette.accentChipFg),
-                                        )
-                                    }
-                                    Spacer(modifier = GlanceModifier.width(8.dp))
-                                    Column(modifier = GlanceModifier.defaultWeight()) {
-                                        Text(
-                                            text = entry.className,
-                                            style = TextStyle(
-                                                color = palette.onSurface,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold,
-                                            ),
-                                            maxLines = 1,
-                                            modifier = GlanceModifier.fillMaxWidth(),
-                                        )
-                                        if (thenBits.isNotEmpty()) {
-                                            Spacer(modifier = GlanceModifier.height(1.dp))
-                                            Text(
-                                                text = thenBits.joinToString(" · "),
-                                                style = TextStyle(
-                                                    color = palette.onSurfaceVariant,
-                                                    fontSize = 10.sp,
-                                                ),
-                                                maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
-                                                modifier = GlanceModifier.fillMaxWidth(),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            // Single-tab short: compact tonal quiet card + Then-line.
-                            Box(
-                                modifier = GlanceModifier
-                                    .fillMaxWidth()
-                                    .background(palette.cardHigh)
-                                    .cornerRadius(12.dp)
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                            ) {
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = GlanceModifier
-                                            .width(22.dp)
-                                            .height(22.dp)
-                                            .background(palette.accentChipBg)
-                                            .cornerRadius(50.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Image(
-                                            provider = ImageProvider(R.drawable.ic_widget_event_available),
-                                            contentDescription = null,
-                                            modifier = GlanceModifier.width(12.dp).height(12.dp),
-                                            colorFilter = ColorFilter.tint(palette.accentChipFg),
-                                        )
-                                    }
-                                    Spacer(modifier = GlanceModifier.width(8.dp))
+                                Column(modifier = GlanceModifier.fillMaxWidth()) {
                                     Text(
                                         text = entry.className,
                                         style = TextStyle(
@@ -769,10 +695,66 @@ private fun ShortHubColumn(
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                         ),
-                                        maxLines = 1,
-                                        modifier = GlanceModifier.defaultWeight(),
+                                        maxLines = 2,
+                                        modifier = GlanceModifier.fillMaxWidth(),
                                     )
+                                    if (entry.thenName.isNotEmpty()) {
+                                        Spacer(modifier = GlanceModifier.height(2.dp))
+                                        Text(
+                                            text = entry.thenName,
+                                            style = TextStyle(
+                                                color = palette.onSurface,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 1,
+                                            modifier = GlanceModifier.fillMaxWidth(),
+                                        )
+                                        if (thenMeta.isNotEmpty()) {
+                                            Spacer(modifier = GlanceModifier.height(1.dp))
+                                            Text(
+                                                text = thenMeta,
+                                                style = TextStyle(
+                                                    color = palette.onSurfaceVariant,
+                                                    fontSize = 10.sp,
+                                                ),
+                                                maxLines = 1,
+                                                modifier = GlanceModifier.fillMaxWidth(),
+                                            )
+                                        }
+                                    } else if (entry.thenLine.isNotEmpty()) {
+                                        Spacer(modifier = GlanceModifier.height(2.dp))
+                                        Text(
+                                            text = entry.thenLine,
+                                            style = TextStyle(
+                                                color = palette.onSurfaceVariant,
+                                                fontSize = 10.sp,
+                                            ),
+                                            maxLines = if (data.snap.wrapName) Int.MAX_VALUE else 2,
+                                            modifier = GlanceModifier.fillMaxWidth(),
+                                        )
+                                    }
                                 }
+                            }
+                        } else {
+                            // Single-tab short: compact text-only quiet card + Then-line.
+                            Box(
+                                modifier = GlanceModifier
+                                    .fillMaxWidth()
+                                    .background(palette.cardHigh)
+                                    .cornerRadius(12.dp)
+                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = entry.className,
+                                    style = TextStyle(
+                                        color = palette.onSurface,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    maxLines = 2,
+                                    modifier = GlanceModifier.fillMaxWidth(),
+                                )
                             }
                             val thenRow = data.looks.firstOrNull {
                                 it.time == entry.thenWhen && it.name == entry.thenName

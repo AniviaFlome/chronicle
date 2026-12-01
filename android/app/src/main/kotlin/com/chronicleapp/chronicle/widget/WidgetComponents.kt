@@ -712,7 +712,7 @@ fun SharedClassTab(
     val next = if (firstMatchesThen) looks.drop(1) else looks
     val hasThen = entry.thenName.isNotEmpty() || entry.thenLine.isNotEmpty()
     val leadDp = when {
-        quiet -> 92
+        quiet -> 84
         compact -> 150
         else -> 164
     }
@@ -725,94 +725,30 @@ fun SharedClassTab(
 
     if (quiet) {
         val narrow = isNarrowSlot()
+        // Text-only quiet banner (no circular icon badge): gives "No classes
+        // today" 100% card width so it never clips, and keeps the banner slim
+        // enough on 2x2 widgets that the Then-line's time · location row never
+        // gets pushed off the bottom edge.
         Box(
             modifier = GlanceModifier
                 .fillMaxWidth()
                 .background(palette.cardHigh)
-                .cornerRadius(if (narrow) 14.dp else 16.dp)
+                .cornerRadius(if (narrow) 12.dp else 16.dp)
                 .padding(
                     horizontal = if (narrow) 10.dp else 12.dp,
-                    vertical = if (narrow) 8.dp else 10.dp,
+                    vertical = if (narrow) 6.dp else 10.dp,
                 ),
         ) {
-            if (narrow) {
-                // Narrow slots stack the circular accent badge above the title
-                // so "No classes today" gets 100% card width and never clips.
-                Column(modifier = GlanceModifier.fillMaxWidth()) {
-                    Box(
-                        modifier = GlanceModifier
-                            .width(24.dp)
-                            .height(24.dp)
-                            .background(palette.accentChipBg)
-                            .cornerRadius(50.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            provider = ImageProvider(R.drawable.ic_widget_event_available),
-                            contentDescription = null,
-                            modifier = GlanceModifier.width(13.dp).height(13.dp),
-                            colorFilter = ColorFilter.tint(palette.accentChipFg),
-                        )
-                    }
-                    Spacer(modifier = GlanceModifier.height(5.dp))
-                    Text(
-                        text = entry.className,
-                        style = TextStyle(
-                            color = palette.onSurface,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                        maxLines = 2,
-                        modifier = GlanceModifier.fillMaxWidth(),
-                    )
-                }
-            } else {
-                Row(
-                    modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = GlanceModifier
-                            .width(32.dp)
-                            .height(32.dp)
-                            .background(palette.accentChipBg)
-                            .cornerRadius(50.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            provider = ImageProvider(R.drawable.ic_widget_event_available),
-                            contentDescription = null,
-                            modifier = GlanceModifier.width(16.dp).height(16.dp),
-                            colorFilter = ColorFilter.tint(palette.accentChipFg),
-                        )
-                    }
-                    Spacer(modifier = GlanceModifier.width(10.dp))
-                    Column(modifier = GlanceModifier.defaultWeight()) {
-                        Text(
-                            text = entry.className,
-                            style = TextStyle(
-                                color = palette.onSurface,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                            modifier = GlanceModifier.fillMaxWidth(),
-                        )
-                        if (entry.thenWhen.isNotEmpty()) {
-                            Spacer(modifier = GlanceModifier.height(2.dp))
-                            Text(
-                                text = entry.thenWhen,
-                                style = TextStyle(
-                                    color = palette.onSurfaceVariant,
-                                    fontSize = 11.sp,
-                                ),
-                                maxLines = 1,
-                                modifier = GlanceModifier.fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-            }
+            Text(
+                text = entry.className,
+                style = TextStyle(
+                    color = palette.onSurface,
+                    fontSize = if (narrow) 12.sp else 14.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
+                maxLines = 2,
+                modifier = GlanceModifier.fillMaxWidth(),
+            )
         }
     } else {
         ClassHero(
