@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-12-01
+
 ### Fixed
 - The Next-class redesign now covers every Hub class-tab surface: the 2×2 Hub class tab renders its active hero inside the same elevated tonal Hero Card as the standalone Next-class widget (accent status pill inline with the title, grouped `range · room` meta — previously bare floating text under the dots bar, while the quiet "No classes today" state had already been redesigned), and the Hub's static picker preview (`widget_preview_chronicle_hub.xml`) mirrors the redesigned class tab (elevated Hero Card, hairline, tonal lookahead rows) instead of the pre-v1.17.0 chips. Tall Hub placements already shared `SharedClassTab` and were unaffected.
 
