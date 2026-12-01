@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-02
+
 ### Fixed
 - Next-class widget and Hub class tab ("No classes today" quiet state): removed the circular icon badge beside/above `"No classes today"` so the full heading never clips, kept the quiet banner compact so the upcoming class's time and location row stays visible on 2×2 widgets, and split the 2×2 Hub bar-mode quiet card into dedicated class-name and `time · location` lines so tomorrow's time and location are no longer truncated behind the class name.
 
